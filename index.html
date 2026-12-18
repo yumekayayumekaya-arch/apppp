@@ -1,0 +1,925 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>化学 演習アプリ（共通テスト・分野別）</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #5b6b82;
+      --border: #cbd5e1;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --accent: #1d4ed8;
+      --danger: #dc2626;
+      --ok: #15803d;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .brand { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .sub-brand { font-size: 11px; color: var(--muted); }
+    .save-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+    }
+    .save-badge.saving { background: #fef3c7; color: #92400e; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    button, select, input, textarea {
+      font: inherit;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    button {
+      padding: 7px 11px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: 0.15s;
+    }
+    button:hover { background: var(--surface-2); }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    button.active { outline: 2px solid var(--accent); background: #eff6ff; color: var(--accent); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: calc(100vh - 64px);
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .stats-box {
+      background: linear-gradient(135deg, #f0fdfa, #eff6ff);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius);
+      padding: 12px;
+      font-size: 13px;
+    }
+    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .q-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 68vh; }
+    .q-item {
+      text-align: left;
+      padding: 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .q-item.selected { border-color: var(--primary); background: #f0fdfa; }
+    .q-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+    .q-title { font-size: 13px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    main { padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 1140px; width: 100%; margin: 0 auto; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .pill {
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      font-weight: 700;
+    }
+    .pill.session { background: #dbeafe; color: #1e40af; margin-right: 4px; }
+    .chem-text { white-space: pre-wrap; font-size: 15px; }
+    .chem-text sup, .chem-text sub { font-size: 0.75em; line-height: 0; }
+    .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 14px;
+    }
+    .choice-btn.picked { border-color: var(--accent); background: #eff6ff; }
+    .choice-btn.correct { border-color: var(--ok); background: #f0fdf4; }
+    .choice-btn.wrong { border-color: var(--danger); background: #fef2f2; }
+
+    .photo-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .divider { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+    .canvas-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      touch-action: none;
+    }
+    .canvas-wrap img { display: block; max-width: 100%; max-height: 520px; user-select: none; }
+    .canvas-wrap canvas.draw-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      max-width: 700px;
+      width: calc(100% - 24px);
+      background: var(--surface);
+    }
+    dialog::backdrop { background: rgba(15,23,42,0.48); }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+    textarea { min-height: 92px; padding: 8px 10px; }
+    input[type="text"], input[type="password"], select { padding: 8px 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-wrap">
+      <div class="brand">
+        <span>化学 演習アプリ</span>
+        <span id="saveBadge" class="save-badge">自動保存ON</span>
+      </div>
+      <div class="sub-brand">物質の状態・気体・溶液・中和滴定・水和物 ／ 写真回転・一括取込・通算正答率</div>
+    </div>
+    <div class="toolbar">
+      <button class="primary" id="btnImportPhotos">＋写真から一括取込</button>
+      <button id="btnAddManual">＋手入力追加</button>
+      <button id="btnExport">JSON書出</button>
+      <button id="btnImportJson">JSON読込</button>
+      <button id="btnSettings">API設定</button>
+      <input type="file" id="photoInput" accept="image/*" multiple hidden />
+      <input type="file" id="jsonInput" accept="application/json" hidden />
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="stats-box" id="globalStats">読み込み中...</div>
+      <div class="filters">
+        <select id="filterSession">
+          <option value="ALL">すべての回</option>
+          <option value="第1回">第1回</option>
+          <option value="第2回">第2回</option>
+          <option value="第3回">第3回</option>
+          <option value="共通テスト演習">共通テスト演習</option>
+        </select>
+        <select id="filterField">
+          <option value="ALL">すべての分野</option>
+          <option value="物質の状態・気体">物質の状態・気体</option>
+          <option value="溶液・中和滴定・水和物">溶液・中和滴定・水和物</option>
+          <option value="理論化学">理論化学</option>
+          <option value="無機化学">無機化学</option>
+          <option value="有機化学">有機化学</option>
+          <option value="高分子化合物">高分子化合物</option>
+          <option value="生活・探究・その他">生活・探究・その他</option>
+        </select>
+      </div>
+      <div class="q-list" id="questionList"></div>
+    </aside>
+
+    <main id="mainArea">
+      <div class="card">
+        <p class="muted">「＋写真から一括取込」で問題画像（1枚＝1問、複数枚同時OK）を追加してください。取り込み後も写真の向きを90°ずつ回転できます。</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- API設定 -->
+  <dialog id="settingsDialog">
+    <h3>Gemini API 設定（個人利用）</h3>
+    <div class="field">
+      <label>Gemini API キー（ブラウザ内保存）</label>
+      <input type="password" id="apiKeyInput" placeholder="AIza..." />
+    </div>
+    <div class="field">
+      <label>モデル</label>
+      <select id="modelInput">
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推奨・高速）</option>
+        <option value="gemini-3.5-flash">gemini-3.5-flash（標準）</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash（旧・互換用）</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>一括取込の既定の回（演習セット）</label>
+      <input type="text" id="defaultSessionInput" placeholder="例: 第1回" />
+    </div>
+    <div class="row">
+      <button id="closeSettings">キャンセル</button>
+      <button class="primary" id="saveSettings">保存</button>
+    </div>
+  </dialog>
+
+  <!-- 編集・追加 -->
+  <dialog id="editDialog">
+    <h3 id="editDialogTitle">問題の編集</h3>
+    <div class="filters">
+      <div class="field">
+        <label>回・セット</label>
+        <input type="text" id="editSession" placeholder="例: 第1回" />
+      </div>
+      <div class="field">
+        <label>分野</label>
+        <select id="editField">
+          <option value="物質の状態・気体">物質の状態・気体</option>
+          <option value="溶液・中和滴定・水和物">溶液・中和滴定・水和物</option>
+          <option value="理論化学">理論化学</option>
+          <option value="無機化学">無機化学</option>
+          <option value="有機化学">有機化学</option>
+          <option value="高分子化合物">高分子化合物</option>
+          <option value="生活・探究・その他">生活・探究・その他</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>問題文（原文維持・化学式は H2SO4, Cu2+ などでOK）</label>
+      <textarea id="editBody"></textarea>
+    </div>
+    <div class="field">
+      <label>選択肢（1行に1つ）</label>
+      <textarea id="editChoices"></textarea>
+    </div>
+    <div class="field">
+      <label>正答（例: ① または 1）</label>
+      <input type="text" id="editAnswer" />
+    </div>
+    <div class="field">
+      <label>解説（根拠・グラフ読み取り・価数・引っ掛け）</label>
+      <textarea id="editExplanation"></textarea>
+    </div>
+    <div class="row">
+      <button id="cancelEdit">キャンセル</button>
+      <button class="primary" id="saveEdit">保存</button>
+    </div>
+  </dialog>
+
+  <script>
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+    const DB_NAME = 'chem_exercise_app_db_v2';
+    const DB_VERSION = 1;
+    let db = null;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('questions')) d.createObjectStore('questions', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('attempts')) d.createObjectStore('attempts', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    const txGetAll = (store) => new Promise((res, rej) => {
+      const t = db.transaction(store, 'readonly').objectStore(store).getAll();
+      t.onsuccess = () => res(t.result);
+      t.onerror = () => rej(t.error);
+    });
+    const txPut = (store, val) => new Promise((res, rej) => {
+      const t = db.transaction(store, 'readwrite').objectStore(store).put(val);
+      t.onsuccess = () => res();
+      t.onerror = () => rej(t.error);
+    });
+    const txDelete = (store, key) => new Promise((res, rej) => {
+      const t = db.transaction(store, 'readwrite').objectStore(store).delete(key);
+      t.onsuccess = () => res();
+      t.onerror = () => rej(t.error);
+    });
+    const getMeta = (key, fallback = '') => new Promise((res) => {
+      const t = db.transaction('meta', 'readonly').objectStore('meta').get(key);
+      t.onsuccess = () => res(t.result?.value ?? fallback);
+      t.onerror = () => res(fallback);
+    });
+
+    let questions = [];
+    let attempts = [];
+    let selectedId = null;
+    let activePhotoIdx = 0;
+    let currentDraftAnswer = null;
+    let shuffledChoices = null;
+    let editingQuestionId = null;
+    let penColor = '#ef4444';
+    let penSize = 3;
+    let isEraser = false;
+    let saveTimer = null;
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function setSaveStatus(mode = 'done', text = '') {
+      const el = document.getElementById('saveBadge');
+      el.textContent = text || (mode === 'saving' ? '保存中...' : '自動保存済み');
+      el.className = mode === 'saving' ? 'save-badge saving' : 'save-badge';
+    }
+
+    function scheduleAutoSave(fn) {
+      setSaveStatus('saving', '保存中...');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        await fn();
+        setSaveStatus('done', '自動保存済み');
+      }, 280);
+    }
+
+    function formatChemText(raw = '') {
+      const esc = raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      return esc
+        .replace(/\b([A-Za-z\)]+)(\d+)/g, (_, base, num) => `${base}<sub>${num}</sub>`)
+        .replace(/([A-Za-z0-9\)]+)\^([0-9]*[+-]|[+-][0-9]*)/g, (_, ion, charge) => `${ion}<sup>${charge}</sup>`);
+    }
+
+    function getQuestionStats(qId) {
+      const list = attempts.filter(a => a.questionId === qId);
+      const total = list.length;
+      const correct = list.filter(a => a.isCorrect).length;
+      return { total, correct, rate: total ? Math.round((correct / total) * 100) : null };
+    }
+
+    function renderStats() {
+      const total = attempts.length;
+      const correct = attempts.filter(a => a.isCorrect).length;
+      const rate = total ? Math.round((correct / total) * 100) : null;
+      document.getElementById('globalStats').innerHTML =
+        `収録: <b>${questions.length}</b>問 ／ 通算正答率: <b>${rate === null ? '-' : rate + '%'}</b> (${correct}/${total})`;
+    }
+
+    function syncSessionFilterOptions() {
+      const sel = document.getElementById('filterSession');
+      const current = sel.value;
+      const base = ['第1回', '第2回', '第3回', '共通テスト演習'];
+      const dynamic = [...new Set(questions.map(q => q.session).filter(Boolean))];
+      const all = [...new Set([...base, ...dynamic])];
+      sel.innerHTML = '<option value="ALL">すべての回</option>' +
+        all.map(s => `<option value="${s}">${s}</option>`).join('');
+      sel.value = [...sel.options].some(o => o.value === current) ? current : 'ALL';
+    }
+
+    function renderList() {
+      const fSession = document.getElementById('filterSession').value;
+      const fField = document.getElementById('filterField').value;
+      const listEl = document.getElementById('questionList');
+      const filtered = questions.filter(q =>
+        (fSession === 'ALL' || (q.session || '第1回') === fSession) &&
+        (fField === 'ALL' || q.field === fField)
+      );
+      listEl.innerHTML = '';
+      for (const q of filtered) {
+        const st = getQuestionStats(q.id);
+        const btn = document.createElement('button');
+        btn.className = 'q-item' + (q.id === selectedId ? ' selected' : '');
+        btn.innerHTML = `
+          <div class="q-meta"><span>${q.session || '第1回'}・${q.field || '未分類'}</span><span>${st.rate === null ? '未回答' : `${st.rate}%`}</span></div>
+          <div class="q-title">${(q.body || '（問題文なし）').slice(0, 62)}</div>
+        `;
+        btn.onclick = () => selectQuestion(q.id);
+        listEl.appendChild(btn);
+      }
+    }
+
+    function selectQuestion(id) {
+      selectedId = id;
+      activePhotoIdx = 0;
+      currentDraftAnswer = null;
+      shuffledChoices = null;
+      renderList();
+      renderMain();
+    }
+
+    function normalizeAns(str = '') {
+      const m = String(str).trim().match(/^[①-⑧1-8]/);
+      const map = { '①':'1','②':'2','③':'3','④':'4','⑤':'5','⑥':'6','⑦':'7','⑧':'8' };
+      return m ? (map[m[0]] || m[0]) : str.trim();
+    }
+
+    async function submitAnswer(q, pickedChoice) {
+      currentDraftAnswer = pickedChoice;
+      const isCorrect = normalizeAns(pickedChoice) === normalizeAns(q.answer);
+      const attempt = {
+        id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        questionId: q.id,
+        isCorrect,
+        createdAt: new Date().toISOString()
+      };
+      attempts.push(attempt);
+      await txPut('attempts', attempt);
+      renderStats();
+      renderList();
+      renderMain();
+    }
+
+    // --- 写真回転（90°単位でDataURL自体を回転・保存） ---
+    function rotateDataUrl(dataUrl, deg) {
+      return new Promise((resolve, reject) => {
+        if (!dataUrl) return resolve(null);
+        const img = new Image();
+        img.onload = () => {
+          const rad = ((deg % 360) + 360) % 360;
+          const swap = rad === 90 || rad === 270;
+          const canvas = document.createElement('canvas');
+          canvas.width = swap ? img.height : img.width;
+          canvas.height = swap ? img.width : img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate((rad * Math.PI) / 180);
+          ctx.drawImage(img, -img.width / 2, -img.height / 2);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+    }
+
+    async function rotateCurrentPhoto(q, deg) {
+      const photo = q.photos?.[activePhotoIdx];
+      if (!photo) return;
+      setSaveStatus('saving', '回転中...');
+      try {
+        photo.dataUrl = await rotateDataUrl(photo.dataUrl, deg);
+        if (photo.memoDataUrl) {
+          photo.memoDataUrl = await rotateDataUrl(photo.memoDataUrl, deg);
+        }
+        await txPut('questions', q);
+        renderPhotos(q);
+      } finally {
+        setSaveStatus('done', '自動保存済み');
+      }
+    }
+
+    function renderPhotos(q) {
+      const tabs = document.getElementById('photoTabs');
+      const stage = document.getElementById('photoStage');
+      const photos = q.photos || [];
+      tabs.innerHTML = '';
+      if (!photos.length) {
+        stage.innerHTML = '<p class="muted">元写真はありません。</p>';
+        return;
+      }
+      photos.forEach((_, i) => {
+        const b = document.createElement('button');
+        b.textContent = `写真 ${i + 1}`;
+        if (i === activePhotoIdx) b.classList.add('active');
+        b.onclick = () => { activePhotoIdx = i; renderPhotos(q); };
+        tabs.appendChild(b);
+      });
+
+      const photo = photos[activePhotoIdx];
+      stage.innerHTML = `
+        <div class="photo-toolbar">
+          <button id="rotLeft">↺ 左90°</button>
+          <button id="rotRight">↻ 右90°</button>
+          <button id="rot180">180°</button>
+          <span class="divider"></span>
+          <button id="toolPen" class="${!isEraser ? 'active' : ''}">ペン</button>
+          <button id="toolEraser" class="${isEraser ? 'active' : ''}">消しゴム</button>
+          <input type="color" id="penColor" value="${penColor}" />
+          <select id="penSize">
+            <option value="2" ${penSize===2?'selected':''}>細</option>
+            <option value="4" ${penSize===4?'selected':''}>中</option>
+            <option value="8" ${penSize===8?'selected':''}>太</option>
+          </select>
+          <button id="clearMemo">メモ消去</button>
+        </div>
+        <div class="canvas-wrap">
+          <img id="origImg" src="${photo.dataUrl}" alt="元写真" />
+          <canvas id="drawCanvas" class="draw-layer"></canvas>
+        </div>
+      `;
+
+      document.getElementById('rotLeft').onclick = () => rotateCurrentPhoto(q, -90);
+      document.getElementById('rotRight').onclick = () => rotateCurrentPhoto(q, 90);
+      document.getElementById('rot180').onclick = () => rotateCurrentPhoto(q, 180);
+
+      const img = document.getElementById('origImg');
+      const canvas = document.getElementById('drawCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const syncCanvas = () => {
+        const rect = img.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.round(rect.width));
+        canvas.height = Math.max(1, Math.round(rect.height));
+        if (photo.memoDataUrl) {
+          const memoImg = new Image();
+          memoImg.onload = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(memoImg, 0, 0, canvas.width, canvas.height);
+          };
+          memoImg.src = photo.memoDataUrl;
+        }
+      };
+      img.onload = syncCanvas;
+      if (img.complete) syncCanvas();
+
+      let drawing = false;
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+      canvas.onpointerdown = (e) => {
+        drawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      };
+      canvas.onpointermove = (e) => {
+        if (!drawing) return;
+        const pos = getPos(e);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.globalCompositeOperation = isEraser ? 'destination-out' : 'source-over';
+        ctx.strokeStyle = penColor;
+        ctx.lineWidth = isEraser ? penSize * 4 : penSize;
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      };
+      canvas.onpointerup = () => {
+        if (!drawing) return;
+        drawing = false;
+        photo.memoDataUrl = canvas.toDataURL('image/png');
+        scheduleAutoSave(() => txPut('questions', q));
+      };
+
+      document.getElementById('toolPen').onclick = () => { isEraser = false; renderPhotos(q); };
+      document.getElementById('toolEraser').onclick = () => { isEraser = true; renderPhotos(q); };
+      document.getElementById('penColor').oninput = (e) => { penColor = e.target.value; };
+      document.getElementById('penSize').onchange = (e) => { penSize = Number(e.target.value); };
+      document.getElementById('clearMemo').onclick = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        photo.memoDataUrl = null;
+        scheduleAutoSave(() => txPut('questions', q));
+      };
+    }
+
+    function renderMain() {
+      const main = document.getElementById('mainArea');
+      const q = questions.find(x => x.id === selectedId);
+      if (!q) {
+        main.innerHTML = '<div class="card"><p class="muted">問題を選択してください。</p></div>';
+        return;
+      }
+      const st = getQuestionStats(q.id);
+      const baseChoices = q.choices || [];
+      const displayChoices = shuffledChoices || baseChoices;
+
+      main.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <span class="pill session">${q.session || '第1回'}</span>
+              <span class="pill">${q.field || '未分類'}</span>
+              <span class="muted" style="margin-left:8px;">通算正答率: <b>${st.rate === null ? '-' : st.rate + '%'}</b> (${st.correct}/${st.total})</span>
+            </div>
+            <div class="row">
+              <button id="btnShuffle">シャッフル</button>
+              <button id="btnResetAns">解答リセット</button>
+              <button id="btnEditQ">編集</button>
+              <button class="danger" id="btnDeleteQ">削除</button>
+            </div>
+          </div>
+          <div class="chem-text">${formatChemText(q.body)}</div>
+          <div class="choices" id="choicesBox"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <strong>解説（正答: ${q.answer || '未設定'}）</strong>
+            <button id="btnRegenExp">AIで解説再生成</button>
+          </div>
+          <div class="chem-text">${formatChemText(q.explanation || '解説はまだありません。')}</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <strong>元写真・向き調整・手書きメモ</strong>
+            <span class="muted">回転も手書きも自動保存</span>
+          </div>
+          <div id="photoTabs" class="photo-toolbar"></div>
+          <div id="photoStage"></div>
+        </div>
+      `;
+
+      const box = document.getElementById('choicesBox');
+      displayChoices.forEach((ch) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.innerHTML = formatChemText(ch);
+        if (currentDraftAnswer !== null) {
+          const isPicked = currentDraftAnswer === ch;
+          const isCorrect = normalizeAns(ch) === normalizeAns(q.answer);
+          if (isPicked) btn.classList.add('picked');
+          if (isCorrect) btn.classList.add('correct');
+          else if (isPicked) btn.classList.add('wrong');
+        }
+        btn.onclick = () => submitAnswer(q, ch);
+        box.appendChild(btn);
+      });
+
+      document.getElementById('btnShuffle').onclick = () => {
+        shuffledChoices = [...baseChoices].sort(() => Math.random() - 0.5);
+        renderMain();
+      };
+      document.getElementById('btnResetAns').onclick = () => {
+        currentDraftAnswer = null;
+        shuffledChoices = null;
+        renderMain();
+      };
+      document.getElementById('btnEditQ').onclick = () => openEditDialog(q);
+      document.getElementById('btnDeleteQ').onclick = async () => {
+        if (!confirm('この問題を削除しますか？')) return;
+        await txDelete('questions', q.id);
+        questions = questions.filter(x => x.id !== q.id);
+        selectedId = questions[0]?.id || null;
+        syncSessionFilterOptions();
+        renderStats(); renderList(); renderMain();
+      };
+      document.getElementById('btnRegenExp').onclick = () => regenerateExplanation(q);
+      renderPhotos(q);
+    }
+
+    // --- Gemini API ---
+    async function getApiConfig() {
+      const apiKey = await getMeta('gemini_api_key', '');
+      const rawModel = await getMeta('gemini_model', DEFAULT_MODEL);
+      const model = rawModel === 'gemini-2.5-flash' ? DEFAULT_MODEL : rawModel;
+      const defaultSession = await getMeta('default_session', '第1回');
+      return { apiKey, model, defaultSession };
+    }
+
+    function fileToBase64(file) {
+      return new Promise((res, rej) => {
+        const reader = new FileReader();
+        reader.onload = () => res({ dataUrl: reader.result, base64: reader.result.split(',')[1], mimeType: file.type || 'image/jpeg' });
+        reader.onerror = rej;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function isTransientError(msg = '') {
+      return /high demand|overloaded|temporarily|rate|quota|429|503|500|unavailable/i.test(msg);
+    }
+
+    async function callGeminiWithRetry(model, apiKey, payload, progressLabel = '') {
+      const maxRetries = 3;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if (attempt > 0) {
+          setSaveStatus('saving', `${progressLabel}リトライ(${attempt}/${maxRetries})...`);
+          await sleep(2000 * attempt);
+        }
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }
+        );
+        const data = await resp.json();
+        if (resp.ok) return data;
+        const msg = data.error?.message || `APIエラー (${resp.status})`;
+        if (attempt < maxRetries && isTransientError(msg)) continue;
+        throw new Error(msg);
+      }
+    }
+
+    async function parseSinglePhotoToQuestion(encoded, apiKey, model, defaultSession, progressLabel = '') {
+      const prompt = `あなたは化学演習問題の構造化アシスタントです。添付された1枚の画像（1問分）からJSONのみで出力してください。
+- body: 問題文を省略・言い換えせずそのまま抽出。化学式や価数・イオン電荷は H2SO4, Cu2+, Fe3+, n価 のように明瞭に表記。グラフや図がある場合は [図/グラフ: 軸と内容の要約] を併記。
+- choices: 選択肢の配列（①〜など原文維持）
+- answer: 正答（例: "①"）
+- field: "物質の状態・気体" | "溶液・中和滴定・水和物" | "理論化学" | "無機化学" | "有機化学" | "高分子化合物" | "生活・探究・その他" のいずれか
+- explanation: グラフ読み取り・価数/計算根拠・誤答の引っ掛けポイントを含む解説`;
+
+      const data = await callGeminiWithRetry(
+        model,
+        apiKey,
+        {
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: encoded.mimeType, data: encoded.base64 } }
+            ]
+          }],
+          generationConfig: { responseMimeType: 'application/json' }
+        },
+        progressLabel
+      );
+      const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+      return {
+        id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        session: defaultSession || '第1回',
+        field: parsed.field || '物質の状態・気体',
+        body: parsed.body || '',
+        choices: Array.isArray(parsed.choices) ? parsed.choices : [],
+        answer: parsed.answer || '',
+        explanation: parsed.explanation || '',
+        photos: [{ dataUrl: encoded.dataUrl, memoDataUrl: null }]
+      };
+    }
+
+    document.getElementById('btnImportPhotos').onclick = () => document.getElementById('photoInput').click();
+    document.getElementById('photoInput').onchange = async (e) => {
+      const files = [...e.target.files];
+      if (!files.length) return;
+      const { apiKey, model, defaultSession } = await getApiConfig();
+      if (!apiKey) { alert('先に「API設定」からGemini APIキーを入力してください。'); return; }
+
+      const errors = [];
+      let addedCount = 0;
+      let firstId = null;
+
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const label = `(${i + 1}/${files.length}) `;
+          setSaveStatus('saving', `取込中 ${label}`);
+          try {
+            const encoded = await fileToBase64(files[i]);
+            const q = await parseSinglePhotoToQuestion(encoded, apiKey, model, defaultSession, label);
+            await txPut('questions', q);
+            questions.unshift(q);
+            if (!firstId) firstId = q.id;
+            addedCount++;
+          } catch (err) {
+            errors.push(`${files[i].name}: ${err.message}`);
+          }
+          if (i < files.length - 1) await sleep(1200);
+        }
+        if (firstId) selectedId = firstId;
+        syncSessionFilterOptions();
+        renderStats(); renderList(); renderMain();
+        if (errors.length) {
+          alert(`${addedCount}問を取り込みましたが、${errors.length}件でエラーが発生しました:\n` + errors.join('\n'));
+        }
+      } finally {
+        setSaveStatus('done', '自動保存済み');
+        e.target.value = '';
+      }
+    };
+
+    async function regenerateExplanation(q) {
+      const { apiKey, model } = await getApiConfig();
+      if (!apiKey) { alert('先に「API設定」からGemini APIキーを入力してください。'); return; }
+      setSaveStatus('saving', '再生成中...');
+      try {
+        const prompt = `次の化学問題の解説を、価数・化学式・グラフの根拠・誤答理由を含めて分かりやすく作成してください。\n問題文: ${q.body}\n選択肢: ${(q.choices || []).join(' / ')}\n正答: ${q.answer}`;
+        const data = await callGeminiWithRetry(model, apiKey, { contents: [{ parts: [{ text: prompt }] }] });
+        q.explanation = data.candidates?.[0]?.content?.parts?.[0]?.text || q.explanation;
+        await txPut('questions', q);
+        renderMain();
+      } catch (err) {
+        alert('再生成失敗: ' + err.message);
+      } finally {
+        setSaveStatus('done', '自動保存済み');
+      }
+    }
+
+    function openEditDialog(q = null) {
+      editingQuestionId = q ? q.id : null;
+      document.getElementById('editDialogTitle').textContent = q ? '問題の編集' : '手入力で問題を追加';
+      document.getElementById('editSession').value = q?.session || '第1回';
+      document.getElementById('editField').value = q?.field || '物質の状態・気体';
+      document.getElementById('editBody').value = q?.body || '';
+      document.getElementById('editChoices').value = (q?.choices || []).join('\n');
+      document.getElementById('editAnswer').value = q?.answer || '';
+      document.getElementById('editExplanation').value = q?.explanation || '';
+      document.getElementById('editDialog').showModal();
+    }
+
+    document.getElementById('btnAddManual').onclick = () => openEditDialog(null);
+    document.getElementById('cancelEdit').onclick = () => document.getElementById('editDialog').close();
+    document.getElementById('saveEdit').onclick = async () => {
+      const choices = document.getElementById('editChoices').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const payload = {
+        session: document.getElementById('editSession').value.trim() || '第1回',
+        field: document.getElementById('editField').value,
+        body: document.getElementById('editBody').value,
+        choices,
+        answer: document.getElementById('editAnswer').value.trim(),
+        explanation: document.getElementById('editExplanation').value
+      };
+      if (editingQuestionId) {
+        const q = questions.find(x => x.id === editingQuestionId);
+        Object.assign(q, payload);
+        await txPut('questions', q);
+      } else {
+        const q = { id: 'q_' + Date.now(), ...payload, photos: [] };
+        await txPut('questions', q);
+        questions.unshift(q);
+        selectedId = q.id;
+      }
+      document.getElementById('editDialog').close();
+      syncSessionFilterOptions();
+      renderStats(); renderList(); renderMain();
+    };
+
+    document.getElementById('btnSettings').onclick = async () => {
+      const { apiKey, model, defaultSession } = await getApiConfig();
+      document.getElementById('apiKeyInput').value = apiKey;
+      document.getElementById('modelInput').value = model;
+      document.getElementById('defaultSessionInput').value = defaultSession;
+      document.getElementById('settingsDialog').showModal();
+    };
+    document.getElementById('closeSettings').onclick = () => document.getElementById('settingsDialog').close();
+    document.getElementById('saveSettings').onclick = async () => {
+      await txPut('meta', { key: 'gemini_api_key', value: document.getElementById('apiKeyInput').value.trim() });
+      await txPut('meta', { key: 'gemini_model', value: document.getElementById('modelInput').value });
+      await txPut('meta', { key: 'default_session', value: document.getElementById('defaultSessionInput').value.trim() || '第1回' });
+      document.getElementById('settingsDialog').close();
+    };
+
+    document.getElementById('btnExport').onclick = () => {
+      const blob = new Blob([JSON.stringify({ questions, attempts }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `chem-exercise-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    };
+    document.getElementById('btnImportJson').onclick = () => document.getElementById('jsonInput').click();
+    document.getElementById('jsonInput').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const data = JSON.parse(await file.text());
+      for (const q of data.questions || []) await txPut('questions', q);
+      for (const a of data.attempts || []) await txPut('attempts', a);
+      questions = await txGetAll('questions');
+      attempts = await txGetAll('attempts');
+      selectedId = questions[0]?.id || null;
+      syncSessionFilterOptions();
+      renderStats(); renderList(); renderMain();
+      e.target.value = '';
+    };
+
+    document.getElementById('filterSession').onchange = renderList;
+    document.getElementById('filterField').onchange = renderList;
+
+    (async () => {
+      db = await openDB();
+      questions = await txGetAll('questions');
+      attempts = await txGetAll('attempts');
+      if (questions.length) selectedId = questions[0].id;
+      syncSessionFilterOptions();
+      renderStats();
+      renderList();
+      renderMain();
+    })();
+  </script>
+</body>
+</html>
